@@ -2,6 +2,10 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +22,10 @@ jobs:
         with:
           gradle-version: 8.7
       - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: splus-self-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk splus-self.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest splus-self.apk --target "${{ github.sha }}" --title "آخرین نسخه" --notes "APK ساخته‌شده به‌صورت خودکار"
